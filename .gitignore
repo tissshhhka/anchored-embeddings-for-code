@@ -25,8 +25,11 @@ env/
 # Large/generated files
 models/
 outputs/
-data/
 *.vec
 *.bin
 *.pkl
 *.zip
+# Large corpus files
+data/corpora/Java_corpus.java
+data/corpora/Python_corpus.py
+data/corpora/java_corpus.txt

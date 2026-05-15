@@ -1,0 +1,24 @@
+{
+  "experiments": [
+    {
+      "src_model_file": "models/python_w2v.vec",
+      "tgt_model_training_data": "data/corpora/java_low_12.txt",
+      "tgt_model_new_name": "models/python_java_anchored2.vec",
+      "output_identical_word_pair_file": "data/word_pair_file.txt",
+      "embedding_type_cbow_or_sg": "sg",
+      "vector_dim": "300",
+      "vector_count": "50000",
+      "save_tgt_embeddings_without_concat": true,
+      "tgt_emb_name": "models/java_anchored_12.vec",
+      "fixed": 1,
+      "top_vocab": -1,
+      "refine_it": 0,
+      "refine_top_n": 3,
+      "min_sim": -100.0,
+      "max_sim": 100.0,
+      "train_dico": [
+        "data/anchors.txt"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+python evaluate_code_retrieval.py \
+  --python-code data/val-Java-Python-tok.py \
+  --java-code data/val-Java-Python-tok.java \
+  --python-map data/val-Python-map.jsonl \
+  --java-map data/val-Java-map.jsonl \
+  --python-model models/python_w2v.vec \
+  --java-model models/java_anchored_10.vec \
+  --mode anchored \
+  --predictions-out outputs/retrieval_anchored.tsv
+
+
+python evaluate_code_retrieval.py \
+  --python-code data/val-Java-Python-tok.py \
+  --java-code data/val-Java-Python-tok.java \
+  --python-map data/val-Python-map.jsonl \
+  --java-map data/val-Java-map.jsonl \
+  --python-model models/python_w2v.vec \
+  --java-model models/java_w2v_aligned.vec \
+  --mode baseline \
+  --predictions-out outputs/retrieval_baseline.tsv

@@ -2,8 +2,8 @@ from gensim.models import KeyedVectors
 import numpy as np
 
 
-PY_MODEL_PATH = "models/python_w2v.vec"
-JAVA_MODEL_PATH = "models/java_anchored_10.vec"
+PY_MODEL_PATH = "backup/models/python_w2v.vec"
+JAVA_MODEL_PATH = "backup/models/java_anchored_10.vec"
 ANCHORS_PATH = "data/anchors.txt"
 
 

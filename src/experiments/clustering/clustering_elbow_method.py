@@ -1,13 +1,10 @@
 from gensim.models import KeyedVectors
 from sklearn.cluster import KMeans
-from sklearn.decomposition import PCA
-import numpy as np
 import matplotlib.pyplot as plt
-from collections import defaultdict
 
 
-# ===== загрузка =====
-model = KeyedVectors.load_word2vec_format("models/java_anchored_10.vec")
+
+model = KeyedVectors.load_word2vec_format("/Users/tikhon/PycharmProjects/Thesis/models/java_anchored_10.vec")
 
 words = model.index_to_key
 vectors = model.vectors

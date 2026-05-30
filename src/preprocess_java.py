@@ -23,8 +23,12 @@ def process_file(input_path, output_path):
 
 
 
+from pathlib import Path
+
 if __name__ == "__main__":
+    PROJECT_DIR = Path(__file__).resolve().parents[1]
+
     process_file(
-        input_path="../data/corpora/Java_corpus.java",
-        output_path="../data/corpora/java_corpus.txt"
+        input_path=PROJECT_DIR / "data" / "corpora" / "Java_corpus.java",
+        output_path=PROJECT_DIR / "data" / "corpora" / "java_corpus.txt"
     )

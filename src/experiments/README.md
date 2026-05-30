@@ -15,7 +15,7 @@ defined once at the end of the JSON file. To only evaluate, leave the
 For building the necessary initial monolingual word embeddings see [gensim](https://radimrehurek.com/gensim/models/word2vec.html),
 [word2vec](https://github.com/dav/word2vec),
 [fasttext](https://github.com/facebookresearch/fastText), etc. For further details
-related to data resources, see [data](../data).
+related to data resources, see [data](../../data).
 
 ## Arguments
 

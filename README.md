@@ -1,120 +1,160 @@
-# Anchored bi- and multilingual word embeddings
+## Описание эксперимента
 
-This project aims at building cross-lingual word embeddings for low-resource
-languages, which lack large amounts of monolingual data. Instead of building
-monolingual word embeddings for multiple languages and aligning them in two
-independent steps, it builds the target language embeddings in a single step by
-*anchoring* them to the embeddings space of a high resource language. Both
-bilingual and multilingual embeddings are supported. For further details see
-our published [papers](#papers).
+В работе исследуется применение якорного метода для построения векторных представлений токенов языка Java в малоресурсном сценарии. В качестве высокоресурсного языка используется Python, в качестве целевого малоресурсного языка — Java. Данные взяты из набора XLCoST, содержащего параллельные решения задач на разных языках программирования.
 
-![anchor](https://github.com/hangyav/anchor-embeddings/assets/414596/86378b14-e1cf-4510-8c77-e81857cc230b)
+Основная идея эксперимента состоит в сравнении двух вариантов Java-векторных представлений:
 
+1. **Базовая Java-модель без выравнивания** — Word2Vec-модель, обученная только на малом Java-корпусе. Она используется как контрольный вариант: в задаче Python→Java retrieval такая модель не должна показывать высокое качество, поскольку Python- и Java-векторы обучены независимо и находятся в разных векторных пространствах.
+2. **Anchored Java-модель** — Java-модель, обученная с использованием якорного метода. Часть Java-токенов инициализируется соответствующими Python-векторами из заранее обученной Python-модели, после чего обучение проводится на малом Java-корпусе.
 
-## Released Resources
+Python-модель `models/python_w2v.vec` используется как заранее обученное опорное пространство и в управляющем эксперименте заново не обучается.
 
-* Embeddings built in our latest [paper]((https://aclanthology.org/2023.mrl-1.8/)) for languages listed below: **[download](https://cistern.cis.lmu.de/anchor-embeddings/embeddings.zip)**
-  * English (eng)
-  * Kazakh (kaz)
-  * Tagalog (tgl)
-  * Icelandic (ice)
-  * Swahili (swa)
-  * Chuvas (chv)
-  * Yakut (sah)
-  * Faroese (fao)
-  * Hiligaynon (hil)
+## Данные
 
-## Setup
+Основные данные проекта расположены в папке `data/`.
+
+```text
+data/
+├── anchors.txt                         # якорный словарь Python–Java
+├── corpora/
+│   ├── Java_corpus.java                 # исходный Java-корпус
+│   ├── java_corpus.txt                  # очищенный Java-корпус
+│   ├── java_low_10.txt                  # 10% Java-корпуса
+│   ├── java_low_20.txt                  # 20% Java-корпуса
+│   ├── java_low_30.txt                  # 30% Java-корпуса
+│   ├── java_low_40.txt                  # 40% Java-корпуса
+│   └── java_low_50.txt                  # 50% Java-корпуса
+├── eval_biling/
+│   ├── val-Java-Python-tok.py           # Python-код для retrieval-оценки
+│   ├── val-Java-Python-tok.java         # Java-код для retrieval-оценки
+│   ├── val-Python-map.jsonl             # разметка строк Python по problem_id
+│   └── val-Java-map.jsonl               # разметка строк Java по problem_id
+└── eval_monoling/
+    └── java_similarity_gold.csv         # ручная разметка сходства Java-токенов
+```
+
+Для моделирования малоресурсного сценария из очищенного Java-корпуса создаются выборки объёмом 10%, 20%, 30%, 40% и 50% от исходного корпуса.
+
+## Запуск полного эксперимента
+
+Полный эксперимент запускается управляющим скриптом:
 
 ```bash
-pip install -r requirements.txt
-# put MUSE under the ./MUSE directory
+python run_corpus_size_experiments.py
 ```
 
-NOTE: Developed with python version 3.8.18.
+Скрипт выполняет следующие шаги:
 
+1. запускает предобработку Java-корпуса;
+2. создаёт малоресурсные Java-корпусы объёмом 10%, 20%, 30%, 40% и 50%;
+3. для каждого объёма обучает базовую Java Word2Vec-модель;
+4. для каждого объёма обучает anchored Java-модель;
+5. проводит Python→Java code-to-code retrieval;
+6. проводит моноязычную оценку Java-векторов;
+7. сохраняет полные логи и итоговую таблицу результатов.
 
-## Running the Experiments
+Python-модель при этом не переобучается: она используется как фиксированное опорное пространство.
 
-To run the experiments, use the following command:
+## Code-to-code retrieval
 
-```bash
-python3 run_experiment.py <experiment_config.json>
+В задаче code-to-code retrieval проверяется, насколько хорошо модель сопоставляет параллельные Python- и Java-сниппеты из валидационной выборки XLCoST.
+
+Код разделяется на сниппеты по map-файлам:
+
+```text
+val-Python-map.jsonl
+val-Java-map.jsonl
 ```
 
-or to save the output log and results to a file
+Каждый сниппет представляется как среднее значение векторов его токенов:
 
-```bash
-python3 run_experiment.py <experiment_config.json> 2>&1 | tee <log_file>
+```text
+snippet_vector = mean(token_vectors)
 ```
 
-Replace `<experiment_config.json>` with the path to your JSON configuration file.
-For more information regarding the JSON configuration files see the
-documentation under the [experiments](experiments) directory.
+Токены, отсутствующие в словаре модели, пропускаются. После усреднения векторы сниппетов нормализуются, затем для каждого Python-сниппета ищутся ближайшие Java-сниппеты по cosine similarity.
 
-JSON configuraions can be built manually, or generated using
-`build_chain_setup.py`. For further details see
+Оцениваются следующие метрики:
 
+* `Acc@1` — правильный Java-сниппет находится на первом месте;
+* `Acc@5` — правильный Java-сниппет входит в топ-5;
+* `Acc@10` — правильный Java-сниппет входит в топ-10;
+* `MRR` — средний обратный ранг правильного ответа.
+
+## Monolingual similarity
+
+Моноязычный эксперимент оценивает качество Java-векторов внутри одного языка. Для этого используется файл:
+
+```text
+data/eval_monoling/java_similarity_gold.csv
 ```
-python3 build_chain_setup.py -h
+
+В нём заданы пары Java-токенов и ручная оценка их сходства по шкале:
+
+```text
+0 — токены не связаны
+1 — частично или контекстно связаны
+2 — близкие или функционально похожие токены
 ```
 
-## Troubleshooting
+Для каждой пары считается cosine similarity между векторами токенов. Затем вычисляется корреляция Спирмена между ручными оценками и значениями cosine similarity.
 
-If you encounter any issues while running the experiments, here are a few things you can try:
+Основная метрика:
 
-- Ensure that all the paths in the JSON configuration file are correct and that the files exist.
+```text
+Spearman rho
+```
 
-- Make sure that you have the necessary permissions to read the files and write to the directories specified in the JSON configuration file.
+Чем выше значение `rho`, тем лучше порядок близости токенов в модели соответствует ручной разметке.
 
-- If you're getting out-of-memory errors, try reducing the `vector_count` or using a machine with more memory.
+## Выходные файлы
 
-If you're still having issues, please open an issue on the project's GitHub page or contact the project maintainers.
+Результаты полного эксперимента сохраняются в папку:
 
-## Papers
+```text
+outputs/corpus_size_experiments/
+```
+
+Основной итоговый файл:
+
+```text
+outputs/corpus_size_experiments/summary.csv
+```
+
+В нём собраны результаты по всем объёмам корпуса и двум типам моделей: базовой Java-модели без выравнивания и anchored Java-модели.
+
+Полные логи запусков сохраняются в:
+
+```text
+outputs/corpus_size_experiments/logs/
+```
+
+Примеры логов:
+
+```text
+10_baseline_no_alignment_retrieval.log
+10_anchored_retrieval.log
+10_baseline_monoling.log
+10_anchored_monoling.log
+```
+
+Подробные результаты retrieval сохраняются в TSV-файлы, например:
+
+```text
+retrieval_baseline_no_alignment_10.tsv
+retrieval_anchored_10.tsv
+```
+
+Результаты моноязычного эксперимента сохраняются в файлы вида:
+
+```text
+java_monolingual_baseline_10.tsv
+java_monolingual_anchored_10.tsv
+```
+
+## Опорные статьи
 [1] Viktor Hangya, Silvia Severini, Radoslav Ralev, Alexander Fraser and Hinrich Schütze. 2023. [Multilingual Word Embeddings for Low-Resource Languages using Anchors and a Chain of Related Languages](https://aclanthology.org/2023.mrl-1.8/). In Proceedings of the The 3nd Workshop on Multi-lingual Representation Learning (MRL)
 
 [2] Tobias Eder, Viktor Hangya, and Alexander Fraser. 2021. [Anchor-based Bilingual Word Embeddings for Low-Resource Languages](https://aclanthology.org/2021.acl-short.30). In Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing (Volume 2: Short Papers)
 
 [3] Leah Michel, Viktor Hangya, and Alexander Fraser. 2020. [Exploring Bilingual Word Embeddings for Hiligaynon](https://aclanthology.org/2020.lrec-1.313.pdf), a Low-Resource Language. In Proceedings of The 12th Language Resources and Evaluation Conference
-
-
-```
-@inproceedings{hangya-etal-2023-multilingual,
-  author = {Hangya, Viktor and Severini, Silvia and Ralev, Radoslav and Fraser, Alexander and Schütze, Hinrich},
-  title = {Multilingual Word Embeddings for Low-Resource Languages using Anchors and a Chain of Related Languages},
-  booktitle = {{Proceedings of the 3rd Workshop on Multi-lingual Representation Learning (MRL)}},
-  pages = {95--105},
-  url = {https://aclanthology.org/2023.mrl-1.8},
-  year = {2023},
-}
-
-@inproceedings{eder-etal-2021-anchor,
-    title = {"Anchor-based Bilingual Word Embeddings for Low-Resource Languages"},
-    author = "Eder, Tobias  and Hangya, Viktor  and Fraser, Alexander",
-    booktitle = "Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing (Volume 2: Short Papers)",
-    year = "2021",
-    url = "https://aclanthology.org/2021.acl-short.30",
-    pages = "227--232",
-}
-
-@inproceedings{michel2020exploring,
-  title={Exploring bilingual word embeddings for Hiligaynon, a low-resource language},
-  author={Michel, Leah and Hangya, Viktor and Fraser, Alexander},
-  booktitle={Proceedings of the Twelfth Language Resources and Evaluation Conference},
-  pages={2573--2580},
-  url = {https://aclanthology.org/2020.lrec-1.313.pdf},
-  year={2020}
-}
-```
-
-## Contributing
-
-Contributions to this project are welcome! If you have a feature request, bug
-report, or proposal, please open a new issue. If you want to contribute code,
-please open a pull request.
-
-## License
-
-This project is licensed under the MIT License. See the `LICENSE` file for more
-details.

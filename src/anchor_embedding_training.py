@@ -258,11 +258,20 @@ def main():
     combined_vectors = True
     print("Train embeddings start.")
 
-    bi_dict_path = os.path.abspath(cwd+'/'+args.bi_dict_path)
-    tgt_data_path = os.path.abspath(cwd+'/'+args.tgt_data_path)
-    tgt_embedding_path = os.path.abspath(cwd+'/'+args.tgt_embedding_path)
+    def resolve_path(path):
+        if path is None:
+            return None
+
+        if os.path.isabs(path):
+            return path
+
+        return os.path.abspath(os.path.join(cwd, path))
+
+    bi_dict_path = resolve_path(args.bi_dict_path)
+    tgt_data_path = resolve_path(args.tgt_data_path)
+    tgt_embedding_path = resolve_path(args.tgt_embedding_path)
     limit = args.limit
-    src_embedding_path = os.path.abspath(cwd+'/'+args.src_embedding_path)
+    src_embedding_path = resolve_path(args.src_embedding_path)
     train_type = 1 if args.train_type.lower().strip() == 'sg' else 0
     size = args.size
     max_final_vocab = args.max_final_vocab
@@ -271,7 +280,7 @@ def main():
     num_epochs = args.epochs
     min_similarity = args.min_similarity
     max_similarity = args.max_similarity
-    output_dir = args.output_dir
+    output_dir = resolve_path(args.output_dir)
     model_type=args.model_type
 
     if not os.path.exists(output_dir):

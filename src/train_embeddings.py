@@ -18,9 +18,7 @@ python src/train_embeddings.py \
 """
 
 
-# ========================
 # Arguments
-# ========================
 
 src_data_path = sys.argv[1]
 model_path = sys.argv[2]
@@ -28,17 +26,13 @@ model_type = sys.argv[3] if len(sys.argv) > 3 else "w2v"
 preprocessed = int(sys.argv[4]) if len(sys.argv) > 4 else 1
 
 
-# ========================
 # Load data
-# ========================
 
 print(f"Loading corpus from {src_data_path}...")
 sentences = SentenceIterator(src_data_path, preprocessed)
 
 
-# ========================
 # Model selection
-# ========================
 
 if model_type == "w2v":
     ModelClass = Word2Vec
@@ -48,9 +42,7 @@ else:
     raise ValueError("model_type must be 'w2v' or 'ftt'")
 
 
-# ========================
 # Training or continue training
-# ========================
 
 if exists(model_path):
     print(f"Loading existing model: {model_path}")
@@ -74,7 +66,7 @@ else:
         window=5,
         min_count=2,  # важно для редких токенов в коде
         workers=multiprocessing.cpu_count(),
-        epochs=10
+        epochs=5
     )
 
     print("Building vocabulary...")
@@ -89,14 +81,10 @@ else:
     )
 
 
-# ========================
 # Save model
-# ========================
 
 print("Saving model...")
 model.save(model_path)
-
-# важно для anchor_embedding_training.py
 vec_path = model_path + ".vec"
 print(f"Saving vectors in word2vec format: {vec_path}")
 model.wv.save_word2vec_format(vec_path)
